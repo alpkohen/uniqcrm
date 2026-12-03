@@ -1,18 +1,43 @@
 import Link from "next/link";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PAGE_SIZE } from "@/lib/constants";
 import { buildCompanyWhere } from "@/lib/company-filters";
 import { PageHeader, Pagination, EmptyState } from "@/components/ui-helpers";
 import { Button } from "@/components/ui/button";
 import { CompanyOwnerSelect } from "@/components/owner-select";
+import { cn } from "cn";
+
+const SORTS = ["name", "sector", "city", "contacts", "owner"] as const;
+type SortKey = (typeof SORTS)[number];
+
+// Every column header sorts; ties fall back to the company name so the order is stable across pages.
+function orderByFor(sort: SortKey, dir: "asc" | "desc"): Prisma.CompanyOrderByWithRelationInput[] {
+  const byName = { name: "asc" as const };
+  switch (sort) {
+    case "sector":
+      return [{ sector: { sort: dir, nulls: "last" } }, byName];
+    case "city":
+      return [{ city: { sort: dir, nulls: "last" } }, byName];
+    case "contacts":
+      return [{ contacts: { _count: dir } }, byName];
+    case "owner":
+      return [{ owner: { name: dir } }, byName];
+    default:
+      return [{ name: dir }];
+  }
+}
 
 export default async function CompaniesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; sort?: string; dir?: string }>;
 }) {
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
+  const sort: SortKey = (SORTS as readonly string[]).includes(params.sort ?? "") ? (params.sort as SortKey) : "name";
+  const dir = params.dir === "desc" ? "desc" : "asc";
   const page = Math.max(1, Number(params.page ?? 1) || 1);
   const where = await buildCompanyWhere(query);
 
@@ -24,7 +49,7 @@ export default async function CompaniesPage({
         owner: { select: { name: true } },
         _count: { select: { contacts: true, deals: true } },
       },
-      orderBy: { name: "asc" },
+      orderBy: orderByFor(sort, dir),
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
@@ -34,6 +59,27 @@ export default async function CompaniesPage({
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const exportQuery = new URLSearchParams();
   if (query) exportQuery.set("q", query);
+  // Sorting is kept when paging and searching, not sent to the export.
+  const listQuery = new URLSearchParams(exportQuery);
+  if (sort !== "name") listQuery.set("sort", sort);
+  if (dir !== "asc") listQuery.set("dir", dir);
+
+  const sortHeader = (key: SortKey, label: string) => {
+    const active = sort === key;
+    const nextDir = active && dir === "asc" ? "desc" : "asc";
+    const q = new URLSearchParams(exportQuery);
+    if (key !== "name") q.set("sort", key);
+    if (nextDir !== "asc") q.set("dir", nextDir);
+    const href = q.toString() ? `/companies?${q.toString()}` : "/companies";
+    return (
+      <th className="px-4 py-3 font-medium">
+        <Link href={href} className={cn("inline-flex items-center gap-1 hover:text-foreground", active && "text-foreground")}>
+          {label}
+          {active ? dir === "asc" ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" /> : null}
+        </Link>
+      </th>
+    );
+  };
 
   return (
     <div>
@@ -54,6 +100,8 @@ export default async function CompaniesPage({
         }
       />
       <form className="mb-4 flex gap-2">
+        {sort !== "name" ? <input type="hidden" name="sort" value={sort} /> : null}
+        {dir !== "asc" ? <input type="hidden" name="dir" value={dir} /> : null}
         <input name="q" defaultValue={query} placeholder="Firma, şehir, sektör…" className="field-input max-w-sm" />
         <Button type="submit" variant="outline">
           Ara
@@ -66,11 +114,11 @@ export default async function CompaniesPage({
           <table className="w-full text-sm">
             <thead className="border-b bg-muted/40 text-left text-muted-foreground">
               <tr>
-                <th className="px-4 py-3 font-medium">Firma</th>
-                <th className="px-4 py-3 font-medium">Sektör</th>
-                <th className="px-4 py-3 font-medium">Şehir</th>
-                <th className="px-4 py-3 font-medium">Kişiler</th>
-                <th className="px-4 py-3 font-medium">Sahip</th>
+                {sortHeader("name", "Firma")}
+                {sortHeader("sector", "Sektör")}
+                {sortHeader("city", "Şehir")}
+                {sortHeader("contacts", "Kişiler")}
+                {sortHeader("owner", "Sahip")}
               </tr>
             </thead>
             <tbody>
@@ -101,7 +149,7 @@ export default async function CompaniesPage({
         page={page}
         pageCount={pageCount}
         hrefFor={(next) => {
-          const nextQuery = new URLSearchParams(exportQuery);
+          const nextQuery = new URLSearchParams(listQuery);
           nextQuery.set("page", String(next));
           return `/companies?${nextQuery.toString()}`;
         }}
