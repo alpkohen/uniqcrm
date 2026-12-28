@@ -28,11 +28,9 @@ const TABS = [
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const user = await requireUser();
-  const tabbed = features.importInSettings();
   const requested = (await searchParams).tab;
   const tab = TABS.find((t) => t.key === requested)?.key ?? "users";
-  // Without tabs every section is on one page, and importing has its own menu entry.
-  const show = (key: (typeof TABS)[number]["key"]) => (tabbed ? tab === key : key !== "import");
+  const show = (key: (typeof TABS)[number]["key"]) => tab === key;
   const isAdmin = user.role === "ADMIN";
   const [tags, fields, users, sectorGroups] = await Promise.all([
     prisma.tag.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { contacts: true } } } }),
@@ -49,10 +47,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <div className="grid gap-8">
       <PageHeader
         title="Ayarlar"
-        description={tabbed ? "Kullanıcılar, etiketler, alanlar ve içe aktarma." : "Etiketler, kişi özel alanları ve kullanıcılar. E-posta entegrasyonu yok."}
+        description="Kullanıcılar, etiketler, alanlar ve içe aktarma."
       />
 
-      {tabbed ? (
         <nav aria-label="Ayar bölümleri" className="-mt-4 flex flex-wrap gap-1.5 rounded-xl border bg-card p-1.5">
           {TABS.filter((t) => isAdmin || t.key !== "sectors").map((t) => (
             <Link
@@ -69,7 +66,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </Link>
           ))}
         </nav>
-      ) : null}
 
       {show("users") ? (
       <section className="rounded-xl border bg-card p-5">

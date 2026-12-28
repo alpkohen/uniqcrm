@@ -28,7 +28,7 @@ export function brand() {
     name: "UNIQ",
     title: "Uniq CRM",
     description: "Uniq iç CRM ve saha satış uygulaması",
-    logo: "/uniq-logo-white.png" as string | null,
+    logo: "/uniq-logo.png" as string | null,
     logoSize: { width: 997, height: 305 },
     icon: null as string | null,
     tagline:
@@ -41,8 +41,7 @@ export function brand() {
 export const features = {
   trainingHistory: () => brandKey() === "uniq" && Boolean(process.env.TRAINING_SHEET_ID?.trim()),
   raiseTargets: () => brandKey() === "uniq",
-  // RAISE keeps importing inside Ayarlar, and has no use for the Nimble-export tools.
-  importInSettings: () => brandKey() === "raise",
+  // Importing lives inside Ayarlar; the Nimble-export tools only matter to UNIQ.
   nimbleImports: () => brandKey() === "uniq",
   // RAISE tracks leads it finds for UNIQ and Peak.
   leadRouting: () => brandKey() === "raise",

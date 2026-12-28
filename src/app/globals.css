@@ -107,7 +107,42 @@
   @apply min-h-24 w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50;
 }
 
-/* ---------- RAISE theme (APP_BRAND=raise). Nothing below applies to UNIQ. ---------- */
+/* ---------- Brand palettes and shared readability rules (unlayered, so they win over utilities) ---------- */
+/* UNIQ: the website's palette - grey wordmark, charcoal and gold. */
+html[data-brand="uniq"] {
+  --background: #eeeeef;
+  --foreground: #222325;
+  --card: #ffffff;
+  --card-foreground: #222325;
+  --popover: #ffffff;
+  --popover-foreground: #222325;
+  --primary: #37383a;
+  --primary-foreground: #ffffff;
+  --secondary: #e7e7e9;
+  --secondary-foreground: #222325;
+  --muted: #f3f3f4;
+  --muted-foreground: #54585a;
+  --accent: #faf0d6;
+  --accent-foreground: #222325;
+  --border: #d8d8db;
+  --input: #c6c7ca;
+  --ring: #cf9300;
+  --chart-1: #54585a;
+  --chart-2: #cf9300;
+  --chart-3: #8a8d90;
+  --chart-4: #6b8e2f;
+  --chart-5: #a63d2f;
+  --sidebar: #2b2b2c;
+  --sidebar-foreground: #f4f4f4;
+  --sidebar-primary: #e0a106;
+  --sidebar-primary-foreground: #222325;
+  --sidebar-accent: #404042;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #454547;
+  --sidebar-ring: #e0a106;
+}
+
+/* RAISE: its own palette taken from the logo. */
 html[data-brand="raise"] {
   --background: #edeff2;
   --foreground: #111827;
@@ -137,45 +172,45 @@ html[data-brand="raise"] {
 }
 
 /* Headings, table headers and field labels carry more weight. */
-html[data-brand="raise"] main h1 {
+html main h1 {
   font-size: 1.75rem;
   line-height: 2.1rem;
   font-weight: 700;
 }
-html[data-brand="raise"] main h2,
-html[data-brand="raise"] main h3 {
+html main h2,
+html main h3 {
   color: var(--foreground);
   font-weight: 700;
 }
-html[data-brand="raise"] main h2.text-sm {
+html main h2.text-sm {
   font-size: 0.95rem;
 }
-html[data-brand="raise"] main thead th {
+html main thead th {
   background: #e4e7ec;
   color: var(--foreground);
   font-weight: 700;
 }
-html[data-brand="raise"] main thead th a {
+html main thead th a {
   color: var(--foreground);
 }
-html[data-brand="raise"] main tbody td .font-medium {
+html main tbody td .font-medium {
   font-weight: 600;
 }
-html[data-brand="raise"] main label > span.font-medium {
+html main label > span.font-medium {
   font-weight: 600;
 }
-html[data-brand="raise"] .field-input,
-html[data-brand="raise"] .field-select,
-html[data-brand="raise"] .field-textarea {
+html .field-input,
+html .field-select,
+html .field-textarea {
   background: #ffffff;
   color: #111827;
 }
 
-/* The selected menu item is marked with the logo's yellow. */
-html[data-brand="raise"] aside nav a[aria-current="page"] {
-  box-shadow: inset 3px 0 0 #ffe500;
+/* The selected menu item is marked with the brand highlight (RAISE yellow, UNIQ gold). */
+html aside nav a[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--sidebar-primary);
   font-weight: 600;
 }
-html[data-brand="raise"] aside nav a[aria-current="page"] svg {
-  color: #ffe500;
+html aside nav a[aria-current="page"] svg {
+  color: var(--sidebar-primary);
 }

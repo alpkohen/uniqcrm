@@ -5,9 +5,17 @@ import { brand } from "@/lib/brand";
 export default function LoginPage() {
   const b = brand();
   return (
-    <div className={`flex min-h-screen flex-col lg:flex-row ${b.key === "raise" ? "bg-[#07070f]" : "bg-[oklch(0.27_0.04_215)]"}`}>
+    <div className="flex min-h-screen flex-col">
+      {b.key === "uniq" && b.logo ? (
+        <header className="border-b-4 border-[#e0a106] bg-white px-8 py-4 lg:px-14">
+          <Image src={b.logo} alt={b.name} width={b.logoSize.width} height={b.logoSize.height} priority className="h-10 w-auto" />
+        </header>
+      ) : null}
+    <div className={`flex flex-1 flex-col lg:flex-row ${b.key === "raise" ? "bg-[#07070f]" : "bg-[#2b2b2c]"}`}>
       <div className="flex flex-1 flex-col justify-between gap-10 px-8 py-10 text-white lg:px-14 lg:py-16">
-        {b.logo ? (
+        {b.key === "uniq" ? (
+          <span />
+        ) : b.logo ? (
           <Image
             src={b.logo}
             alt={b.name}
@@ -38,6 +46,7 @@ export default function LoginPage() {
           <LoginForm />
         </div>
       </div>
+    </div>
     </div>
   );
 }

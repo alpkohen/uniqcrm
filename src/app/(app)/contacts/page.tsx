@@ -107,7 +107,7 @@ export default async function ContactsPage({
       {contacts.length === 0 ? (
         <EmptyState
           title="Kişi bulunamadı"
-          description={brandKey() === "raise" ? "Aramayı değiştirin ya da yeni kişi ekleyin." : "Aramayı değiştirin veya Nimble dışa aktarımını İçe aktar ekranından yükleyin."}
+          description={brandKey() === "raise" ? "Aramayı değiştirin ya da yeni kişi ekleyin." : "Aramayı değiştirin veya Nimble dışa aktarımını Ayarlar > İçe aktar’dan yükleyin."}
           action={
             <Button render={<Link href="/contacts/new" />} variant="outline" nativeButton={false}>
               Kişi ekle

@@ -13,7 +13,6 @@ import {
   ChartBar,
   ChartPie,
   History,
-  Import,
   LayoutDashboard,
   ListTodo,
   Menu,
@@ -35,15 +34,14 @@ import { cn } from "cn";
 
 const NAV = [
   { href: "/", label: "Özet", icon: LayoutDashboard },
-  { href: "/people", label: "Kişi Analizi", icon: ChartPie },
   { href: "/contacts", label: "Kişiler", icon: Users },
-  { href: "/company-analysis", label: "Firma Analizi", icon: ChartBar },
-  { href: "/training-history", label: "Eğitim Geçmişi", icon: History },
   { href: "/companies", label: "Firmalar", icon: Building2 },
   { href: "/deals", label: "Fırsatlar", icon: Handshake },
   { href: "/tasks", label: "Görevler", icon: ListTodo },
   { href: "/reports", label: "Raporlar", icon: BarChart3 },
-  { href: "/import", label: "İçe aktar", icon: Import },
+  { href: "/people", label: "Kişi Analizi", icon: ChartPie },
+  { href: "/company-analysis", label: "Firma Analizi", icon: ChartBar },
+  { href: "/training-history", label: "Eğitim Geçmişi", icon: History },
   { href: "/settings", label: "Ayarlar", icon: Settings },
 ];
 
@@ -95,21 +93,14 @@ function applyOrder<T extends { href: string }>(items: T[], order: string[]) {
   return [...items].sort((a, b) => rank(a.href) - rank(b.href));
 }
 
-function NavLinks({
-  onNavigate,
-  hidden = [],
-  defaultOrder = [],
-}: {
-  onNavigate?: () => void;
-  hidden?: string[];
-  defaultOrder?: string[];
-}) {
+function NavLinks({ onNavigate, hidden = [] }: { onNavigate?: () => void; hidden?: string[] }) {
   const pathname = usePathname();
   const order = useNavOrder();
   const [editing, setEditing] = useState(false);
-  // The brand may put the menu in its own order; a person's saved order still wins.
-  const base = NAV.filter((item) => !hidden.includes(item.href));
-  const items = applyOrder(defaultOrder.length ? applyOrder(base, defaultOrder) : base, order);
+  const items = applyOrder(
+    NAV.filter((item) => !hidden.includes(item.href)),
+    order,
+  );
 
   const move = (index: number, delta: number) => {
     const next = items.map((i) => i.href);
@@ -197,21 +188,28 @@ export function AppShell({
   user,
   brandName = "UNIQ",
   brandLogo = null,
+  logoOnLight = false,
   hiddenNav = [],
-  navOrder = [],
   children,
 }: {
   user: { name: string; email: string; role: string };
   brandName?: string;
   brandLogo?: string | null;
+  logoOnLight?: boolean;
   hiddenNav?: string[];
-  navOrder?: string[];
   children: ReactNode;
 }) {
   return (
     <div className="flex min-h-screen bg-background">
       <aside className="hidden w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-        {brandLogo ? (
+        {brandLogo && logoOnLight ? (
+          // A dark wordmark needs a white strip, as on the website.
+          <div className="border-b-4 border-sidebar-primary bg-white px-5 pt-5 pb-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={brandLogo} alt={brandName} className="w-32" />
+            <p className="mt-1 text-xs font-semibold tracking-[0.3em] text-neutral-500">CRM</p>
+          </div>
+        ) : brandLogo ? (
           <div className="px-4 pt-4 pb-3">
             {/* A vector logo: next/image adds nothing here. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -226,11 +224,11 @@ export function AppShell({
             <p className="mt-1 text-lg font-semibold tracking-tight">CRM</p>
           </div>
         )}
-        <div className="px-3 pb-3">
+        <div className={cn("px-3 pb-3", logoOnLight && "pt-3")}>
           <GlobalSearch />
         </div>
         <div className="flex-1 px-3">
-          <NavLinks hidden={hiddenNav} defaultOrder={navOrder} />
+          <NavLinks hidden={hiddenNav} />
         </div>
         <div className="border-t border-sidebar-border px-4 py-4">
           <p className="truncate text-sm font-medium">{user.name}</p>
@@ -267,7 +265,7 @@ export function AppShell({
                 <GlobalSearch />
               </div>
               <div className="px-3">
-                <NavLinks hidden={hiddenNav} defaultOrder={navOrder} />
+                <NavLinks hidden={hiddenNav} />
               </div>
             </SheetContent>
           </Sheet>
