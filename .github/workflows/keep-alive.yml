@@ -14,3 +14,7 @@ jobs:
     steps:
       - name: Call the CRM health endpoint (runs a trivial query)
         run: curl --fail --silent --show-error --retry 3 --retry-delay 20 --max-time 60 https://uniqcrm.netlify.app/api/health
+
+      - name: Call the RAISE CRM health endpoint
+        if: always()
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 20 --max-time 60 https://raisecrm.netlify.app/api/health
