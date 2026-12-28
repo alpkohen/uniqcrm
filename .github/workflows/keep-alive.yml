@@ -1,9 +1,7 @@
-name: Keep database awake
+name: CRM uptime check
 
-# Supabase's free plan pauses a project after about a week without activity, and plain database queries
-# apparently do not count: the project was paused in Dec 2026 despite the health pings below.
-# So this job also makes a request to the project's own Data API (PostgREST), which does count as activity.
-# With Row Level Security on, that request returns an empty list and exposes no data.
+# The database is on Neon (suspends when idle and wakes by itself). This only checks that the CRM can
+# reach it; GitHub emails the repository owner when a run fails.
 on:
   schedule:
     - cron: "17 6 * * 1,3,5" # Monday, Wednesday, Friday 06:17 UTC
@@ -16,11 +14,3 @@ jobs:
     steps:
       - name: Call the CRM health endpoint (runs a trivial query)
         run: curl --fail --silent --show-error --retry 3 --retry-delay 20 --max-time 60 https://uniqcrm.netlify.app/api/health
-
-      - name: Call the Supabase Data API
-        env:
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          curl --fail --silent --show-error --retry 3 --retry-delay 20 --max-time 60 \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            "https://devahqifjspvxrgmvlov.supabase.co/rest/v1/Contact?select=id&limit=1"
