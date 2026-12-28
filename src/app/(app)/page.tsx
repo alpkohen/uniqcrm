@@ -2,6 +2,10 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { formatDateTime, formatTry, thisWeekRange, isOverdue } from "@/lib/format";
+import { features } from "@/lib/brand";
+import { leadUnit } from "@/lib/leads";
+import { markLeadSent } from "@/actions/deals";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui-helpers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -37,6 +41,14 @@ export default async function DashboardPage() {
       take: 4,
     }),
   ]);
+
+  const pendingLeads = features.leadRouting()
+    ? await prisma.deal.findMany({
+        where: { leadFor: { not: null }, leadSentAt: null },
+        include: { company: { select: { name: true } } },
+        orderBy: { createdAt: "asc" },
+      })
+    : [];
 
   const overdueThisWeek = overdueTasks.filter((task) => isOverdue(task.dueAt, task.completedAt));
 
@@ -85,6 +97,41 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {features.leadRouting() ? (
+        <section className="mt-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-muted-foreground">İletilecek lead’ler ({pendingLeads.length})</h2>
+            <a href="/api/deals/export?unit=leads" className="text-sm font-medium underline-offset-2 hover:underline">
+              Excel indir
+            </a>
+          </div>
+          <div className="divide-y rounded-xl border bg-card">
+            {pendingLeads.length === 0 ? (
+              <p className="px-4 py-6 text-sm text-muted-foreground">İletilmeyi bekleyen lead yok.</p>
+            ) : (
+              pendingLeads.map((deal) => (
+                <div key={deal.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div>
+                    <Link href={`/deals/${deal.id}`} className="text-sm font-medium hover:underline">
+                      {deal.title}
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      {leadUnit(deal.leadFor)?.label}
+                      {deal.company ? ` · ${deal.company.name}` : ""}
+                    </p>
+                  </div>
+                  <form action={markLeadSent.bind(null, deal.id)}>
+                    <Button type="submit" size="sm" variant="outline">
+                      İletildi olarak işaretle
+                    </Button>
+                  </form>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      ) : null}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section>

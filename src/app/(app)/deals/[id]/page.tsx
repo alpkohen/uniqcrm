@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { formatDate, formatDateTime, formatFileSize, formatTry, fullName } from "@/lib/format";
 import { LOST_REASONS } from "@/lib/constants";
+import { features } from "@/lib/brand";
+import { LEAD_UNITS } from "@/lib/leads";
+import { LeadBadge } from "@/components/lead-badge";
 import { PageHeader } from "@/components/ui-helpers";
 import { Button } from "@/components/ui/button";
 import { SearchSelect } from "@/components/search-select";
@@ -59,6 +62,12 @@ export default async function DealDetailPage({
           </>
         }
       />
+
+      {deal.leadFor ? (
+        <p className="-mt-3 mb-4">
+          <LeadBadge leadFor={deal.leadFor} sentAt={deal.leadSentAt} />
+        </p>
+      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <ToastForm action={update} successMessage="Fırsat güncellendi." className="grid gap-3 rounded-xl border bg-card p-5">
@@ -123,6 +132,28 @@ export default async function DealDetailPage({
               }
             />
           </label>
+          {features.leadRouting() ? (
+            <>
+              <label className="grid gap-1.5 text-sm">
+                <span className="font-medium">İlgili şirket</span>
+            <select name="leadFor" defaultValue={deal.leadFor ?? ""} className="field-select">
+              <option value="">RAISE (kendi satışımız)</option>
+              {LEAD_UNITS.map((unit) => (
+                <option key={unit.value} value={unit.value}>
+                  {unit.label} için lead
+                </option>
+              ))}
+            </select>
+              </label>
+              <label className="grid gap-1.5 text-sm">
+                <span className="font-medium">Lead durumu (UNIQ / Peak için)</span>
+                <select name="leadStatus" defaultValue={deal.leadSentAt ? "sent" : "pending"} className="field-select">
+                  <option value="pending">İletilecek</option>
+                  <option value="sent">İletildi</option>
+                </select>
+              </label>
+            </>
+          ) : null}
           <label className="grid gap-1.5 text-sm">
             <span className="font-medium">Sahip</span>
             <select name="ownerId" defaultValue={deal.ownerId} className="field-select">

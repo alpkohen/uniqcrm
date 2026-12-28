@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { moveDeal, setDealLostReason } from "@/actions/deals";
 import { KanbanBoard } from "@/components/kanban-board";
+import { LeadBadge } from "@/components/lead-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +23,8 @@ type DealCard = {
   title: string;
   amount: number;
   lostReason: string | null;
+  leadFor: string | null;
+  leadSentAt: Date | null;
   owner: { name: string };
   company: { id: string; name: string } | null;
   contact: { id: string; firstName: string; lastName: string } | null;
@@ -109,6 +112,11 @@ export function DealKanban({ columns }: { columns: Column[] }) {
               {deal.title}
             </Link>
             <p className="mt-1 text-sm text-primary">{formatTry(deal.amount)}</p>
+            {deal.leadFor ? (
+              <p className="mt-1.5">
+                <LeadBadge leadFor={deal.leadFor} sentAt={deal.leadSentAt} />
+              </p>
+            ) : null}
             <p className="mt-2 text-xs text-muted-foreground">
               {deal.company ? (
                 <Link href={`/companies/${deal.company.id}`} className="hover:underline">

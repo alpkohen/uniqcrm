@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { dealStatusLabel, formatTry, fullName } from "@/lib/format";
+import { LeadBadge } from "@/components/lead-badge";
 
 type DealRow = {
   id: string;
@@ -7,6 +8,8 @@ type DealRow = {
   amount: number;
   status: string;
   lostReason: string | null;
+  leadFor: string | null;
+  leadSentAt: Date | null;
   stage: { name: string };
   owner: { name: string };
   company: { id: string; name: string } | null;
@@ -38,6 +41,11 @@ export function DealList({ deals }: { deals: DealRow[] }) {
                 <Link href={`/deals/${deal.id}`} className="font-medium hover:underline">
                   {deal.title}
                 </Link>
+                {deal.leadFor ? (
+                  <p className="mt-1">
+                    <LeadBadge leadFor={deal.leadFor} sentAt={deal.leadSentAt} />
+                  </p>
+                ) : null}
                 {deal.status !== "OPEN" ? (
                   <p className="text-xs text-muted-foreground">{dealStatusLabel(deal.status)}</p>
                 ) : null}

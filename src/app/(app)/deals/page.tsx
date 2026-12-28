@@ -11,6 +11,8 @@ import { SearchSelect } from "@/components/search-select";
 import { createDeal } from "@/actions/deals";
 import { parseDealRange } from "@/lib/deal-range";
 import { LOST_REASONS } from "@/lib/constants";
+import { features } from "@/lib/brand";
+import { LEAD_UNITS, leadUnit } from "@/lib/leads";
 
 function iso(date: Date) {
   return date.toISOString().slice(0, 10);
@@ -25,13 +27,17 @@ function presetRange(months: number) {
 export default async function DealsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; from?: string; to?: string; by?: string }>;
+  searchParams: Promise<{ view?: string; from?: string; to?: string; by?: string; unit?: string }>;
 }) {
   const sp = await searchParams;
   const { view } = sp;
   const range = parseDealRange(sp);
   const isListView = view === "list";
   const user = await requireUser();
+  const leads = features.leadRouting();
+  // "raise" = our own deals, otherwise the sister company the lead is for.
+  const unit = leads && (sp.unit === "raise" || leadUnit(sp.unit)) ? sp.unit! : "";
+  const unitWhere = unit ? { leadFor: unit === "raise" ? null : unit } : {};
   const pipeline = await prisma.pipeline.findFirst({
     include: {
       stages: {
@@ -39,7 +45,7 @@ export default async function DealsPage({
         include: {
           _count: { select: { deals: true } },
           deals: {
-            where: range.where,
+            where: { ...range.where, ...unitWhere },
             include: { owner: true, company: true, contact: true },
             orderBy: { updatedAt: "desc" },
           },
@@ -83,6 +89,7 @@ export default async function DealsPage({
       from: range.from || undefined,
       to: range.to || undefined,
       by: range.by === "closed" ? "closed" : undefined,
+      unit: unit || undefined,
       ...overrides,
     };
     const params = new URLSearchParams();
@@ -96,6 +103,7 @@ export default async function DealsPage({
   if (range.from) exportParams.set("from", range.from);
   if (range.to) exportParams.set("to", range.to);
   if (range.active) exportParams.set("by", range.by);
+  if (unit) exportParams.set("unit", unit);
   const exportHref = exportParams.toString() ? `/api/deals/export?${exportParams.toString()}` : "/api/deals/export";
   const presets = [
     { label: "Bu ay", ...presetRange(1) },
@@ -138,8 +146,31 @@ export default async function DealsPage({
         }
       />
 
+      {leads ? (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border bg-card p-1.5">
+          {[{ value: "", label: "Tümü" }, { value: "raise", label: "RAISE" }, ...LEAD_UNITS].map((item) => (
+            <Link
+              key={item.value}
+              href={queryFor({ unit: item.value || undefined })}
+              aria-current={unit === item.value ? "true" : undefined}
+              className={
+                unit === item.value
+                  ? "rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground"
+                  : "rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              }
+            >
+              {item.label}
+            </Link>
+          ))}
+          <a href="/api/deals/export?unit=leads" className="ml-auto px-3 py-1.5 text-sm font-medium underline-offset-2 hover:underline">
+            UNIQ ve Peak lead’lerini Excel indir
+          </a>
+        </div>
+      ) : null}
+
       <form action="/deals" className="mb-4 flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3 text-sm">
         {isListView ? <input type="hidden" name="view" value="list" /> : null}
+        {unit ? <input type="hidden" name="unit" value={unit} /> : null}
         <label className="grid gap-1">
           <span className="text-xs font-medium text-muted-foreground">Başlangıç</span>
           <input type="date" name="from" defaultValue={range.from} className="field-input h-8" />
@@ -304,6 +335,19 @@ export default async function DealsPage({
             <span className="font-medium">Kişi</span>
             <SearchSelect name="contactId" searchUrl="/api/contacts/search" placeholder="Kişi ara..." />
           </label>
+          {leads ? (
+            <label className="grid gap-1.5 text-sm">
+              <span className="font-medium">İlgili şirket</span>
+            <select name="leadFor" defaultValue={unit && unit !== "raise" ? unit : ""} className="field-select">
+              <option value="">RAISE (kendi satışımız)</option>
+              {LEAD_UNITS.map((unit) => (
+                <option key={unit.value} value={unit.value}>
+                  {unit.label} için lead
+                </option>
+              ))}
+            </select>
+            </label>
+          ) : null}
           <label className="grid gap-1.5 text-sm">
             <span className="font-medium">Sahip</span>
             <select name="ownerId" defaultValue={user.id} className="field-select">

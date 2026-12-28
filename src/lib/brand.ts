@@ -44,4 +44,6 @@ export const features = {
   // RAISE keeps importing inside Ayarlar, and has no use for the Nimble-export tools.
   importInSettings: () => brandKey() === "raise",
   nimbleImports: () => brandKey() === "uniq",
+  // RAISE tracks leads it finds for UNIQ and Peak.
+  leadRouting: () => brandKey() === "raise",
 };

@@ -196,6 +196,8 @@ model Deal {
   owner      User          @relation(fields: [ownerId], references: [id])
   lostReason String?
   notes      String?
+  leadFor    String?
+  leadSentAt DateTime?
   closedAt   DateTime?
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt

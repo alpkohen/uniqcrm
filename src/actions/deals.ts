@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { deleteDealAttachmentFile, saveDealAttachment } from "@/lib/storage";
 import type { FormResult } from "@/lib/form-result";
+import { leadFromForm } from "@/lib/leads";
 
 function str(formData: FormData, key: string) {
   const value = String(formData.get(key) ?? "").trim();
@@ -48,6 +49,7 @@ export async function createDeal(formData: FormData) {
       contactId: str(formData, "contactId"),
       companyId: str(formData, "companyId"),
       ownerId: str(formData, "ownerId") ?? user.id,
+      ...leadFromForm(formData),
     },
   });
 
@@ -118,7 +120,7 @@ export async function updateDeal(dealId: string, formData: FormData): Promise<Fo
   if (!title || !stageId) return { error: "Başlık ve aşama gerekli." };
 
   const [current, stage] = await Promise.all([
-    prisma.deal.findUnique({ where: { id: dealId }, select: { status: true } }),
+    prisma.deal.findUnique({ where: { id: dealId }, select: { status: true, leadSentAt: true } }),
     prisma.pipelineStage.findUnique({ where: { id: stageId } }),
   ]);
   const status = stage?.isWon ? "WON" : stage?.isLost ? "LOST" : "OPEN";
@@ -143,6 +145,7 @@ export async function updateDeal(dealId: string, formData: FormData): Promise<Fo
       closedAt: nextClosedAt(current?.status, status),
       ...reasonData,
       notes: str(formData, "notes"),
+      ...leadFromForm(formData, current?.leadSentAt ?? null),
       pipelineId: stage?.pipelineId,
       contactId: str(formData, "contactId"),
       companyId: str(formData, "companyId"),
@@ -240,4 +243,11 @@ export async function deleteWorkflowCard(cardId: string) {
   await requireUser();
   const card = await prisma.workflowCard.delete({ where: { id: cardId } });
   revalidatePath(`/workflows/${card.boardId}`);
+}
+
+export async function markLeadSent(dealId: string) {
+  await requireUser();
+  await prisma.deal.update({ where: { id: dealId }, data: { leadSentAt: new Date() } });
+  revalidatePath("/");
+  revalidatePath("/deals");
 }
