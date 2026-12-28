@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { companyIndex } from "@/lib/company-name";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
@@ -20,9 +21,14 @@ export type ImportResult = {
   errors: string[];
 };
 
+async function loadCompanyIndex() {
+  return companyIndex(await prisma.company.findMany({ select: { id: true, name: true }, orderBy: { createdAt: "asc" } }));
+}
+
 export async function importContacts(rows: ImportRow[]): Promise<ImportResult> {
   const user = await requireUser();
   const result: ImportResult = { created: 0, skipped: 0, errors: [] };
+  const companies = await loadCompanyIndex();
 
   for (const [index, row] of rows.entries()) {
     const firstName = row.firstName?.trim();
@@ -45,16 +51,13 @@ export async function importContacts(rows: ImportRow[]): Promise<ImportResult> {
     let companyId: string | null = null;
     const companyName = row.company?.trim();
     if (companyName) {
-      const existingCompany = await prisma.company.findFirst({
-        where: { name: companyName },
-      });
-      if (existingCompany) {
-        companyId = existingCompany.id;
-      } else {
+      companyId = companies.find(companyName) ?? null;
+      if (!companyId) {
         const created = await prisma.company.create({
           data: { name: companyName, ownerId: user.id },
         });
         companyId = created.id;
+        companies.add(created.id, companyName);
       }
     }
 
@@ -91,6 +94,7 @@ export type CompanyImportRow = {
 export async function importCompanies(rows: CompanyImportRow[]): Promise<ImportResult> {
   const user = await requireUser();
   const result: ImportResult = { created: 0, skipped: 0, errors: [] };
+  const companies = await loadCompanyIndex();
 
   for (const [index, row] of rows.entries()) {
     const name = row.name?.trim();
@@ -100,15 +104,12 @@ export async function importCompanies(rows: CompanyImportRow[]): Promise<ImportR
       continue;
     }
 
-    const existing = await prisma.company.findFirst({
-      where: { name: { equals: name, mode: "insensitive" } },
-    });
-    if (existing) {
+    if (companies.find(name)) {
       result.skipped += 1;
       continue;
     }
 
-    await prisma.company.create({
+    const created = await prisma.company.create({
       data: {
         name,
         website: row.website?.trim() || null,
@@ -119,6 +120,7 @@ export async function importCompanies(rows: CompanyImportRow[]): Promise<ImportR
         ownerId: user.id,
       },
     });
+    companies.add(created.id, name);
     result.created += 1;
   }
 
