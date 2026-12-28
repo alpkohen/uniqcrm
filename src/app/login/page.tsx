@@ -5,10 +5,17 @@ import { brand } from "@/lib/brand";
 export default function LoginPage() {
   const b = brand();
   return (
-    <div className="flex min-h-screen flex-col bg-[oklch(0.27_0.04_215)] lg:flex-row">
+    <div className={`flex min-h-screen flex-col lg:flex-row ${b.key === "raise" ? "bg-[#07070f]" : "bg-[oklch(0.27_0.04_215)]"}`}>
       <div className="flex flex-1 flex-col justify-between gap-10 px-8 py-10 text-white lg:px-14 lg:py-16">
         {b.logo ? (
-          <Image src={b.logo} alt={b.name} width={997} height={305} priority className="h-10 w-auto self-start" />
+          <Image
+            src={b.logo}
+            alt={b.name}
+            width={b.logoSize.width}
+            height={b.logoSize.height}
+            priority
+            className={`w-auto self-start ${b.key === "raise" ? "h-28" : "h-10"}`}
+          />
         ) : (
           <p className="text-3xl font-semibold tracking-[0.18em]">{b.name}</p>
         )}

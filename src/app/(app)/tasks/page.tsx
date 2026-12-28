@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { brandKey } from "@/lib/brand";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { formatDateTime, fullName, isOverdue } from "@/lib/format";
@@ -115,7 +116,7 @@ export default async function TasksPage({
     <div>
       <PageHeader
         title="Görevler"
-        description="Gecikenler üstte vurgulanır. Takvim senkronu yok — ekip içi teslim tarihleri ve toplantılar."
+        description={brandKey() === "raise" ? "Gecikenler üstte vurgulanır. Ekip içi teslim tarihleri ve toplantılar." : "Gecikenler üstte vurgulanır. Takvim senkronu yok — ekip içi teslim tarihleri ve toplantılar."}
       />
 
       <section className="mb-6 rounded-xl border border-destructive/20 bg-destructive/5">

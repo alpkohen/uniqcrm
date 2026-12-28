@@ -16,7 +16,9 @@ export function brand() {
       name: "RAISE",
       title: "RAISE CRM",
       description: "RAISE iç CRM ve saha satış uygulaması",
-      logo: null as string | null,
+      logo: "/raise-logo.svg" as string | null,
+      logoSize: { width: 406, height: 208 },
+      icon: "/raise-icon.svg" as string | null,
       tagline: "RAISE ekibine özel CRM. Hedef firmalar, kişiler, fırsatlar ve görevler tek ekranda.",
       footer: "RAISE · Yapay zekâ eğitimleri · İç kullanım",
     };
@@ -27,6 +29,8 @@ export function brand() {
     title: "Uniq CRM",
     description: "Uniq iç CRM ve saha satış uygulaması",
     logo: "/uniq-logo-white.png" as string | null,
+    logoSize: { width: 997, height: 305 },
+    icon: null as string | null,
     tagline:
       "UNIQ ekibine özel CRM. Kişiler, firmalar, fırsatlar, iş akışları ve görevler tek ekranda; her kayıt güncel ve ekibin erişiminde.",
     footer: "UNIQ Eğitim ve Danışmanlık · İç kullanım",
@@ -37,4 +41,7 @@ export function brand() {
 export const features = {
   trainingHistory: () => brandKey() === "uniq" && Boolean(process.env.TRAINING_SHEET_ID?.trim()),
   raiseTargets: () => brandKey() === "uniq",
+  // RAISE keeps importing inside Ayarlar, and has no use for the Nimble-export tools.
+  importInSettings: () => brandKey() === "raise",
+  nimbleImports: () => brandKey() === "uniq",
 };

@@ -15,9 +15,24 @@ import { createUser, deleteUser, resetUserPassword, updateUserRole } from "@/act
 import { clearSector, renameSector } from "@/actions/sectors";
 import { ToastForm } from "@/components/toast-form";
 import Link from "next/link";
+import { ImportSections } from "@/components/import-sections";
+import { features } from "@/lib/brand";
 
-export default async function SettingsPage() {
+const TABS = [
+  { key: "users", label: "Kullanıcılar" },
+  { key: "tags", label: "Etiketler" },
+  { key: "fields", label: "Alanlar" },
+  { key: "sectors", label: "Sektörler" },
+  { key: "import", label: "İçe aktar" },
+] as const;
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const user = await requireUser();
+  const tabbed = features.importInSettings();
+  const requested = (await searchParams).tab;
+  const tab = TABS.find((t) => t.key === requested)?.key ?? "users";
+  // Without tabs every section is on one page, and importing has its own menu entry.
+  const show = (key: (typeof TABS)[number]["key"]) => (tabbed ? tab === key : key !== "import");
   const isAdmin = user.role === "ADMIN";
   const [tags, fields, users, sectorGroups] = await Promise.all([
     prisma.tag.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { contacts: true } } } }),
@@ -34,9 +49,29 @@ export default async function SettingsPage() {
     <div className="grid gap-8">
       <PageHeader
         title="Ayarlar"
-        description="Etiketler, kişi özel alanları ve kullanıcılar. E-posta entegrasyonu yok."
+        description={tabbed ? "Kullanıcılar, etiketler, alanlar ve içe aktarma." : "Etiketler, kişi özel alanları ve kullanıcılar. E-posta entegrasyonu yok."}
       />
 
+      {tabbed ? (
+        <nav aria-label="Ayar bölümleri" className="-mt-4 flex flex-wrap gap-1.5 rounded-xl border bg-card p-1.5">
+          {TABS.filter((t) => isAdmin || t.key !== "sectors").map((t) => (
+            <Link
+              key={t.key}
+              href={`/settings?tab=${t.key}`}
+              aria-current={tab === t.key ? "true" : undefined}
+              className={
+                tab === t.key
+                  ? "rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground"
+                  : "rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              }
+            >
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+
+      {show("users") ? (
       <section className="rounded-xl border bg-card p-5">
         <h2 className="text-base font-medium">Kullanıcılar</h2>
         <ul className="mt-4 divide-y">
@@ -117,8 +152,9 @@ export default async function SettingsPage() {
           </ActionForm>
         ) : null}
       </section>
+      ) : null}
 
-      {isAdmin ? (
+      {isAdmin && show("sectors") ? (
         <section className="rounded-xl border bg-card p-5">
           <h2 className="text-base font-medium">Sektörler</h2>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -171,6 +207,7 @@ export default async function SettingsPage() {
         </section>
       ) : null}
 
+      {show("tags") ? (
       <section className="rounded-xl border bg-card p-5">
         <h2 className="text-base font-medium">Etiketler / segmentler</h2>
         <ul className="mt-4 space-y-2">
@@ -204,7 +241,9 @@ export default async function SettingsPage() {
           <Button type="submit">Etiket ekle</Button>
         </form>
       </section>
+      ) : null}
 
+      {show("fields") ? (
       <section className="rounded-xl border bg-card p-5">
         <h2 className="text-base font-medium">Kişi özel alanları</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -260,6 +299,13 @@ export default async function SettingsPage() {
           <p className="mt-4 text-sm text-muted-foreground">Özel alan şemasını yalnızca yöneticiler değiştirir.</p>
         )}
       </section>
+      ) : null}
+
+      {show("import") ? (
+        <div className="max-w-3xl">
+          <ImportSections isAdmin={isAdmin} nimble={features.nimbleImports()} />
+        </div>
+      ) : null}
     </div>
   );
 }

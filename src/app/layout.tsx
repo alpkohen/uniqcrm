@@ -16,13 +16,14 @@ const geistMono = Geist_Mono({
 
 export function generateMetadata(): Metadata {
   const b = brand();
-  return { title: b.title, description: b.description };
+  return { title: b.title, description: b.description, ...(b.icon ? { icons: { icon: b.icon } } : {}) };
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="tr"
+      data-brand={brand().key}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">

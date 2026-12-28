@@ -106,3 +106,76 @@
 .field-textarea {
   @apply min-h-24 w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50;
 }
+
+/* ---------- RAISE theme (APP_BRAND=raise). Nothing below applies to UNIQ. ---------- */
+html[data-brand="raise"] {
+  --background: #edeff2;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #151b2e;
+  --primary-foreground: #ffffff;
+  --secondary: #e6e9ee;
+  --secondary-foreground: #111827;
+  --muted: #f2f4f6;
+  --muted-foreground: #475063;
+  --accent: #e8ebf2;
+  --accent-foreground: #111827;
+  --border: #d5dae1;
+  --input: #c3cad4;
+  --ring: #4b5570;
+  --sidebar: #07070f;
+  --sidebar-foreground: #f5f5f7;
+  --sidebar-primary: #ffe500;
+  --sidebar-primary-foreground: #07070f;
+  --sidebar-accent: #1d1d2b;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #26263a;
+  --sidebar-ring: #ffe500;
+}
+
+/* Headings, table headers and field labels carry more weight. */
+html[data-brand="raise"] main h1 {
+  font-size: 1.75rem;
+  line-height: 2.1rem;
+  font-weight: 700;
+}
+html[data-brand="raise"] main h2,
+html[data-brand="raise"] main h3 {
+  color: var(--foreground);
+  font-weight: 700;
+}
+html[data-brand="raise"] main h2.text-sm {
+  font-size: 0.95rem;
+}
+html[data-brand="raise"] main thead th {
+  background: #e4e7ec;
+  color: var(--foreground);
+  font-weight: 700;
+}
+html[data-brand="raise"] main thead th a {
+  color: var(--foreground);
+}
+html[data-brand="raise"] main tbody td .font-medium {
+  font-weight: 600;
+}
+html[data-brand="raise"] main label > span.font-medium {
+  font-weight: 600;
+}
+html[data-brand="raise"] .field-input,
+html[data-brand="raise"] .field-select,
+html[data-brand="raise"] .field-textarea {
+  background: #ffffff;
+  color: #111827;
+}
+
+/* The selected menu item is marked with the logo's yellow. */
+html[data-brand="raise"] aside nav a[aria-current="page"] {
+  box-shadow: inset 3px 0 0 #ffe500;
+  font-weight: 600;
+}
+html[data-brand="raise"] aside nav a[aria-current="page"] svg {
+  color: #ffe500;
+}

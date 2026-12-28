@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { brandKey } from "@/lib/brand";
 import { PAGE_SIZE } from "@/lib/constants";
 import { fullName } from "@/lib/format";
 import { buildContactWhere, parseMailFilter } from "@/lib/contact-filters";
@@ -53,7 +54,7 @@ export default async function ContactsPage({
     <div>
       <PageHeader
         title="Kişiler"
-        description={`${total.toLocaleString("tr-TR")} kayıt · arama ve sayfalama ~20.000 kişi için tasarlandı.`}
+        description={`${total.toLocaleString("tr-TR")} kayıt${brandKey() === "raise" ? "" : " · arama ve sayfalama ~20.000 kişi için tasarlandı."}`}
         actions={
           <>
             <Button
@@ -106,7 +107,7 @@ export default async function ContactsPage({
       {contacts.length === 0 ? (
         <EmptyState
           title="Kişi bulunamadı"
-          description="Aramayı değiştirin veya Nimble dışa aktarımını İçe aktar ekranından yükleyin."
+          description={brandKey() === "raise" ? "Aramayı değiştirin ya da yeni kişi ekleyin." : "Aramayı değiştirin veya Nimble dışa aktarımını İçe aktar ekranından yükleyin."}
           action={
             <Button render={<Link href="/contacts/new" />} variant="outline" nativeButton={false}>
               Kişi ekle
