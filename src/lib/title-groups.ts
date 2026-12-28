@@ -108,7 +108,7 @@ const LEVEL_RULES: [LevelKey, RegExp][] = [
   ],
   [
     "founder",
-    /\b(founder|co-?founder|entrepreneur|managing partner|senior partner|general partner)\b|(?<!product |process |data |budget |business |service )\bowner\b|^partner$|kurucu|girisimci|(?<!urun )sahibi\b|\bortagi\b|\bortak\b/,
+    /\b(founder|co-?founder|entrepreneur|managing partner|senior partner|general partner)\b|(?<!product |process |data |budget |business |service )\bowner\b|^partner$|kurucu|girisimci|(?<!urun )sahibi\b|(?<!\b(?:is|gelisim|ik|hr|kaynaklari|kultur|yetenek) )\bortagi\b|\bortak\b/,
   ],
   ["director", /\bdirector\b|direktor/],
   [
@@ -121,7 +121,8 @@ const LEVEL_RULES: [LevelKey, RegExp][] = [
   ],
   [
     "specialist",
-    /specialist|uzman|analyst|analist|engineer|muhendis|developer|gelistirici|officer|gorevlisi|sorumlu|expert|representative|temsilci|executive|associate|asistan|assistant|designer|tasarimci|accountant|muhasebeci|architect|mimar|technician|teknisyen|programmer|programci|researcher|arastirmaci|planner|memur|\bagent\b|\bstaff\b|\bemployee\b|calisan/,
+    // "İK İş Ortağı" / "Business Partner" are staff roles, not company ownership.
+    /\b(is|gelisim|ik|hr|kaynaklari|kultur|yetenek) ortagi\b|business partner|specialist|uzman|analyst|analist|engineer|muhendis|developer|gelistirici|officer|gorevlisi|sorumlu|expert|representative|temsilci|executive|associate|asistan|assistant|designer|tasarimci|accountant|muhasebeci|architect|mimar|technician|teknisyen|programmer|programci|researcher|arastirmaci|planner|memur|\bagent\b|\bstaff\b|\bemployee\b|calisan/,
   ],
 ];
 
@@ -164,7 +165,7 @@ const DEPT_RULES: [DeptKey, RegExp][] = [
   ],
   [
     "exec",
-    /\bceo\b|genel mudur|general manager|yonetim kurulu|\bboard\b|chairman|managing (director|partner)|president|baskan|founder|kurucu|\bowner\b|sahibi|girisimci|entrepreneur|\bortak\b|\bortagi\b|\bchief\b/,
+    /\bceo\b|genel mudur|general manager|yonetim kurulu|\bboard\b|chairman|managing (director|partner)|president|baskan|founder|kurucu|\bowner\b|sahibi|girisimci|entrepreneur|\bortak\b|(?<!\b(?:is|gelisim|ik|hr|kaynaklari|kultur|yetenek) )\bortagi\b|\bchief\b/,
   ],
 ];
 
