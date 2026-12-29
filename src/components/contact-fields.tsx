@@ -1,6 +1,7 @@
 import type { CustomField, Tag, User } from "@prisma/client";
 import { CompanySelect } from "@/components/company-select";
 import { TagPicker } from "@/components/tag-picker";
+import { features } from "@/lib/brand";
 
 export function ContactFields({
   users,
@@ -77,7 +78,7 @@ export function ContactFields({
       </label>
       {showTags ? (
         <div className="sm:col-span-2">
-          <TagPicker tags={tags} selectedIds={values?.tagIds ?? []} />
+          <TagPicker tags={tags} selectedIds={values?.tagIds ?? []} label={features.tagsAsSource() ? "Kaynak" : "Etiketler"} />
         </div>
       ) : null}
       {fields.map((field) => {

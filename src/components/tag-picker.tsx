@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Tag = { id: string; name: string };
 
-export function TagPicker({ tags, selectedIds: initialSelectedIds }: { tags: Tag[]; selectedIds: string[] }) {
+export function TagPicker({ tags, selectedIds: initialSelectedIds, label = "Etiketler" }: { tags: Tag[]; selectedIds: string[]; label?: string }) {
   const [selectedIds, setSelectedIds] = useState<string[]>(initialSelectedIds);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -28,7 +28,7 @@ export function TagPicker({ tags, selectedIds: initialSelectedIds }: { tags: Tag
 
   return (
     <div ref={boxRef} className="grid gap-1.5 text-sm">
-      <span className="font-medium">Etiketler</span>
+      <span className="font-medium">{label}</span>
       {selectedIds.map((id) => (
         <input key={id} type="hidden" name="tagIds" value={id} />
       ))}

@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { buildCompanyWhere } from "@/lib/company-filters";
 import { xlsxResponse, todayStamp } from "@/lib/export";
+import { features } from "@/lib/brand";
+import { companySources } from "@/lib/source";
 
 export async function GET(request: Request) {
   await requireUser();
@@ -18,11 +20,12 @@ export async function GET(request: Request) {
     orderBy: { name: "asc" },
   });
 
+  const sources = features.tagsAsSource() ? await companySources(companies.map((company) => company.id)) : null;
   const rows = companies.map((company) => ({
     Firma: company.name,
     Website: company.website ?? "",
     Telefon: company.phone ?? "",
-    Şehir: company.city ?? "",
+    ...(sources ? { Kaynak: sources.get(company.id) ?? "" } : { Şehir: company.city ?? "" }),
     Sektör: company.sector ?? "",
     "Kişi Sayısı": company._count.contacts,
     "Fırsat Sayısı": company._count.deals,

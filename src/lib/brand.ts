@@ -43,6 +43,8 @@ export const features = {
   raiseTargets: () => brandKey() === "uniq",
   // Importing lives inside Ayarlar; the Nimble-export tools only matter to UNIQ.
   nimbleImports: () => brandKey() === "uniq",
+  // RAISE shows where a record came from (its tags) as "Kaynak" instead of the city.
+  tagsAsSource: () => brandKey() === "raise",
   // RAISE tracks leads it finds for UNIQ and Peak.
   leadRouting: () => brandKey() === "raise",
 };

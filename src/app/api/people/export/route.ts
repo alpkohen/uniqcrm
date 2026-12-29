@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/session";
 import { fullName } from "@/lib/format";
 import { getMailOptOutKey, isMailOptOut } from "@/lib/mail-optout";
 import { xlsxResponse, todayStamp } from "@/lib/export";
+import { features } from "@/lib/brand";
+import { sourceText } from "@/lib/source";
 import { buildPeopleWhere, loadSnapshot, needsTitleFilter, parsePeopleFilters } from "@/lib/people";
 import { classifyTitle, deptMeta, levelMeta } from "@/lib/title-groups";
 
@@ -23,6 +25,7 @@ export async function GET(request: Request) {
   });
 
   const optOutKey = await getMailOptOutKey();
+  const asSource = features.tagsAsSource();
   const rows = contacts.map((contact) => {
     const cls = classifyTitle(contact.title);
     return {
@@ -34,8 +37,8 @@ export async function GET(request: Request) {
       Telefon: contact.phone ?? "",
       Firma: contact.company?.name ?? "",
       Sektör: contact.company?.sector ?? "",
-      Şehir: contact.city ?? "",
-      Etiketler: contact.tags.map(({ tag: item }) => item.name).join(", "),
+      ...(asSource ? { Kaynak: sourceText(contact.tags.map(({ tag: item }) => item.name)) } : { Şehir: contact.city ?? "" }),
+      ...(asSource ? {} : { Etiketler: contact.tags.map(({ tag: item }) => item.name).join(", ") }),
       "Mail almak istemiyor": isMailOptOut(contact.customData, optOutKey) ? "Evet" : "",
     };
   });

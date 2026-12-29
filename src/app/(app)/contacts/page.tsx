@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { brandKey } from "@/lib/brand";
+import { brandKey, features } from "@/lib/brand";
 import { PAGE_SIZE } from "@/lib/constants";
 import { fullName } from "@/lib/format";
 import { buildContactWhere, parseMailFilter } from "@/lib/contact-filters";
@@ -43,6 +43,7 @@ export default async function ContactsPage({
     }),
   ]);
 
+  const asSource = features.tagsAsSource();
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const query = new URLSearchParams();
   if (q) query.set("q", q);
@@ -77,7 +78,7 @@ export default async function ContactsPage({
           className="field-input sm:col-span-2"
         />
         <select name="tag" defaultValue={tag} className="field-select">
-          <option value="">Tüm etiketler</option>
+          <option value="">{asSource ? "Tüm kaynaklar" : "Tüm etiketler"}</option>
           {tags.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -122,7 +123,7 @@ export default async function ContactsPage({
                 <th className="px-4 py-3 font-medium">Kişi</th>
                 <th className="px-4 py-3 font-medium">Ünvan</th>
                 <th className="px-4 py-3 font-medium">Firma</th>
-                <th className="px-4 py-3 font-medium">Etiketler</th>
+                <th className="px-4 py-3 font-medium">{asSource ? "Kaynak" : "Etiketler"}</th>
               </tr>
             </thead>
             <tbody>
@@ -151,6 +152,7 @@ export default async function ContactsPage({
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
+                      {asSource && contact.tags.length === 0 ? "—" : null}
                       {contact.tags.map(({ tag: item }) => (
                         <Badge key={item.id} variant="secondary">
                           {item.name}

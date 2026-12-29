@@ -4,6 +4,8 @@ import { buildContactWhere, parseMailFilter } from "@/lib/contact-filters";
 import { getMailOptOutKey, isMailOptOut } from "@/lib/mail-optout";
 import { fullName } from "@/lib/format";
 import { xlsxResponse, todayStamp } from "@/lib/export";
+import { features } from "@/lib/brand";
+import { sourceText } from "@/lib/source";
 
 export async function GET(request: Request) {
   await requireUser();
@@ -25,14 +27,15 @@ export async function GET(request: Request) {
   });
 
   const optOutKey = await getMailOptOutKey();
+  const asSource = features.tagsAsSource();
   const rows = contacts.map((contact) => ({
     Ad: fullName(contact.firstName, contact.lastName),
     Ünvan: contact.title ?? "",
     "E-posta": contact.email ?? "",
     Telefon: contact.phone ?? "",
-    Şehir: contact.city ?? "",
+    ...(asSource ? { Kaynak: sourceText(contact.tags.map(({ tag: item }) => item.name)) } : { Şehir: contact.city ?? "" }),
     Firma: contact.company?.name ?? "",
-    Etiketler: contact.tags.map(({ tag: item }) => item.name).join(", "),
+    ...(asSource ? {} : { Etiketler: contact.tags.map(({ tag: item }) => item.name).join(", ") }),
     "Mail almak istemiyor": isMailOptOut(contact.customData, optOutKey) ? "Evet" : "",
     Sahip: contact.owner.name,
   }));

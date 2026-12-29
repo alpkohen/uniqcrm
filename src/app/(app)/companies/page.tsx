@@ -4,6 +4,8 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PAGE_SIZE } from "@/lib/constants";
 import { buildCompanyWhere } from "@/lib/company-filters";
+import { features } from "@/lib/brand";
+import { companySources } from "@/lib/source";
 import { PageHeader, Pagination, EmptyState } from "@/components/ui-helpers";
 import { Button } from "@/components/ui/button";
 import { CompanyOwnerSelect } from "@/components/owner-select";
@@ -56,6 +58,8 @@ export default async function CompaniesPage({
     prisma.user.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
 
+  const asSource = features.tagsAsSource();
+  const sources = asSource ? await companySources(companies.map((company) => company.id)) : null;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const exportQuery = new URLSearchParams();
   if (query) exportQuery.set("q", query);
@@ -102,7 +106,7 @@ export default async function CompaniesPage({
       <form className="mb-4 flex gap-2">
         {sort !== "name" ? <input type="hidden" name="sort" value={sort} /> : null}
         {dir !== "asc" ? <input type="hidden" name="dir" value={dir} /> : null}
-        <input name="q" defaultValue={query} placeholder="Firma, şehir, sektör…" className="field-input max-w-sm" />
+        <input name="q" defaultValue={query} placeholder={asSource ? "Firma, sektör…" : "Firma, şehir, sektör…"} className="field-input max-w-sm" />
         <Button type="submit" variant="outline">
           Ara
         </Button>
@@ -116,7 +120,7 @@ export default async function CompaniesPage({
               <tr>
                 {sortHeader("name", "Firma")}
                 {sortHeader("sector", "Sektör")}
-                {sortHeader("city", "Şehir")}
+                {asSource ? <th className="px-4 py-3 font-medium">Kaynak</th> : sortHeader("city", "Şehir")}
                 {sortHeader("contacts", "Kişiler")}
                 {sortHeader("owner", "Sahip")}
               </tr>
@@ -133,7 +137,7 @@ export default async function CompaniesPage({
                     ) : null}
                   </td>
                   <td className="px-4 py-3">{company.sector ?? "—"}</td>
-                  <td className="px-4 py-3">{company.city ?? "—"}</td>
+                  <td className="px-4 py-3">{sources ? (sources.get(company.id) ?? "—") : (company.city ?? "—")}</td>
                   <td className="px-4 py-3">{company._count.contacts}</td>
                   <td className="px-4 py-1.5">
                     <CompanyOwnerSelect companyId={company.id} companyName={company.name} ownerId={company.ownerId} users={users} />
