@@ -3,6 +3,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { foldTitle } from "@/lib/title-groups";
+import { features } from "@/lib/brand";
 
 // Search is done word by word: every word of the query must appear in at least one
 // of the searched columns, so "Burcu Doğan" finds a contact whose first name is
@@ -34,6 +35,10 @@ function matchAll(columns: string[], tokens: string[]) {
 }
 
 const CONTACT_COLUMNS = ['c."firstName"', 'c."lastName"', "c.email", "c.phone", "c.title", "co.name"];
+// Where tags stand for the source of a record, searching also looks at them.
+const CONTACT_SOURCE = '(SELECT string_agg(t.name, \' \') FROM "ContactTag" ct JOIN "Tag" t ON t.id = ct."tagId" WHERE ct."contactId" = c.id)';
+const COMPANY_SOURCE = '(SELECT string_agg(t.name, \' \') FROM "Contact" p JOIN "ContactTag" ct ON ct."contactId" = p.id JOIN "Tag" t ON t.id = ct."tagId" WHERE p."companyId" = co.id)';
+const contactColumns = () => (features.tagsAsSource() ? [...CONTACT_COLUMNS, CONTACT_SOURCE] : CONTACT_COLUMNS);
 
 // Ids of every contact matching q (null when q has no usable words).
 export async function searchContactIds(q: string): Promise<string[] | null> {
@@ -43,7 +48,7 @@ export async function searchContactIds(q: string): Promise<string[] | null> {
     SELECT c.id
     FROM "Contact" c
     LEFT JOIN "Company" co ON co.id = c."companyId"
-    WHERE ${matchAll(CONTACT_COLUMNS, tokens)}
+    WHERE ${matchAll(contactColumns(), tokens)}
     LIMIT ${MAX_IDS}
   `);
   return rows.map((row) => row.id);
@@ -58,7 +63,7 @@ export async function searchContacts(q: string, limit: number): Promise<ContactH
     SELECT c.id AS "id", c."firstName" AS "firstName", c."lastName" AS "lastName", c.email AS "email"
     FROM "Contact" c
     LEFT JOIN "Company" co ON co.id = c."companyId"
-    WHERE ${matchAll(CONTACT_COLUMNS, tokens)}
+    WHERE ${matchAll(contactColumns(), tokens)}
     ORDER BY c."lastName" ASC, c."firstName" ASC
     LIMIT ${limit}
   `);
@@ -68,6 +73,7 @@ export async function searchCompanyIds(q: string, withCityAndSector = false): Pr
   const tokens = tokenize(q);
   if (tokens.length === 0) return null;
   const columns = withCityAndSector ? ["co.name", "co.city", "co.sector"] : ["co.name"];
+  if (withCityAndSector && features.tagsAsSource()) columns.push(COMPANY_SOURCE);
   const rows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
     SELECT co.id
     FROM "Company" co

@@ -34,16 +34,18 @@ function orderByFor(sort: SortKey, dir: "asc" | "desc"): Prisma.CompanyOrderByWi
 export default async function CompaniesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; sort?: string; dir?: string }>;
+  searchParams: Promise<{ q?: string; tag?: string; page?: string; sort?: string; dir?: string }>;
 }) {
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
   const sort: SortKey = (SORTS as readonly string[]).includes(params.sort ?? "") ? (params.sort as SortKey) : "name";
   const dir = params.dir === "desc" ? "desc" : "asc";
   const page = Math.max(1, Number(params.page ?? 1) || 1);
-  const where = await buildCompanyWhere(query);
+  const asSource = features.tagsAsSource();
+  const tag = asSource ? (params.tag ?? "") : "";
+  const where = await buildCompanyWhere(query, tag);
 
-  const [total, companies, users] = await Promise.all([
+  const [total, companies, users, tags] = await Promise.all([
     prisma.company.count({ where }),
     prisma.company.findMany({
       where,
@@ -56,13 +58,14 @@ export default async function CompaniesPage({
       take: PAGE_SIZE,
     }),
     prisma.user.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    asSource ? prisma.tag.findMany({ orderBy: { name: "asc" } }) : [],
   ]);
 
-  const asSource = features.tagsAsSource();
   const sources = asSource ? await companySources(companies.map((company) => company.id)) : null;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const exportQuery = new URLSearchParams();
   if (query) exportQuery.set("q", query);
+  if (tag) exportQuery.set("tag", tag);
   // Sorting is kept when paging and searching, not sent to the export.
   const listQuery = new URLSearchParams(exportQuery);
   if (sort !== "name") listQuery.set("sort", sort);
@@ -106,7 +109,17 @@ export default async function CompaniesPage({
       <form className="mb-4 flex gap-2">
         {sort !== "name" ? <input type="hidden" name="sort" value={sort} /> : null}
         {dir !== "asc" ? <input type="hidden" name="dir" value={dir} /> : null}
-        <input name="q" defaultValue={query} placeholder={asSource ? "Firma, sektör…" : "Firma, şehir, sektör…"} className="field-input max-w-sm" />
+        <input name="q" defaultValue={query} placeholder={asSource ? "Firma, sektör, kaynak…" : "Firma, şehir, sektör…"} className="field-input max-w-sm" />
+        {asSource ? (
+          <select name="tag" defaultValue={tag} className="field-select max-w-52" aria-label="Kaynak">
+            <option value="">Tüm kaynaklar</option>
+            {tags.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
         <Button type="submit" variant="outline">
           Ara
         </Button>
@@ -137,7 +150,7 @@ export default async function CompaniesPage({
                     ) : null}
                   </td>
                   <td className="px-4 py-3">{company.sector ?? "—"}</td>
-                  <td className="px-4 py-3">{sources ? (sources.get(company.id) ?? "—") : (company.city ?? "—")}</td>
+                  <td className="px-4 py-3">{sources ? (sources.get(company.id)?.join(", ") ?? "—") : (company.city ?? "—")}</td>
                   <td className="px-4 py-3">{company._count.contacts}</td>
                   <td className="px-4 py-1.5">
                     <CompanyOwnerSelect companyId={company.id} companyName={company.name} ownerId={company.ownerId} users={users} />

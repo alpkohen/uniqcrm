@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { features } from "@/lib/brand";
 import { Download, Mail, Phone, X } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
@@ -142,9 +143,10 @@ export default async function PeoplePage({
   const sectorEntries = toEntries(facets.sectors, "sector");
   const sum = (entries: FacetEntry[]) => entries.reduce((n, e) => n + e.count, 0);
 
+  const asSource = features.tagsAsSource();
   const tagItems = [
     ...tagFacet.allTags.map((t) => ({ key: t.id, label: t.name, color: t.color, count: tagFacet.counts.get(t.id) ?? 0 })),
-    { key: NO_TAG, label: "Etiketsiz", color: "#94a3b8", count: tagFacet.untagged },
+    { key: NO_TAG, label: asSource ? "Kaynağı belirsiz" : "Etiketsiz", color: "#94a3b8", count: tagFacet.untagged },
   ]
     .filter((i) => i.count > 0 || i.key === f.tag)
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "tr"));
@@ -158,7 +160,7 @@ export default async function PeoplePage({
   if (f.level) chips.push({ label: `Unvan: ${levelMeta(f.level).label}`, href: hrefFor({ level: "" }) });
   if (f.dept) chips.push({ label: `Bölüm: ${deptMeta(f.dept).label}`, href: hrefFor({ dept: "" }) });
   if (f.sector) chips.push({ label: `Sektör: ${f.sector === NO_SECTOR ? "girilmemiş" : f.sector}`, href: hrefFor({ sector: "" }) });
-  if (f.tag) chips.push({ label: `Etiket: ${activeTagLabel}`, href: hrefFor({ tag: "" }) });
+  if (f.tag) chips.push({ label: `${asSource ? "Kaynak" : "Etiket"}: ${activeTagLabel}`, href: hrefFor({ tag: "" }) });
   if (f.q) chips.push({ label: `Arama: “${f.q}”`, href: hrefFor({ q: "" }) });
 
   const maxMonthly = Math.max(1, ...monthly.map((m) => m.count));
@@ -176,7 +178,7 @@ export default async function PeoplePage({
     <div>
       <PageHeader
         title="Kişi Analizi"
-        description="Unvan, bölüm, sektör ve etiket kırılımında ağınız. Bir gruba tıklayın, ortadaki liste o gruba göre süzülsün."
+        description={`Unvan, bölüm, sektör ve ${asSource ? "kaynak" : "etiket"} kırılımında ağınız. Bir gruba tıklayın, ortadaki liste o gruba göre süzülsün.`}
         actions={
           <>
             <Button
@@ -252,8 +254,8 @@ export default async function PeoplePage({
             total={sum(deptEntries)}
           />
           <PeopleFacetCard
-            title="Etiketler"
-            hint="Bir kişide birden çok etiket olabilir"
+            title={asSource ? "Kaynak" : "Etiketler"}
+            hint={asSource ? "Kişinin nereden geldiği" : "Bir kişide birden çok etiket olabilir"}
             items={tagEntries}
             total={tagFacet.baseTotal}
             visible={8}
@@ -284,7 +286,7 @@ export default async function PeoplePage({
               <input
                 name="q"
                 defaultValue={f.q}
-                placeholder="Ad, e-posta, unvan, firma…"
+                placeholder={asSource ? "Ad, e-posta, unvan, firma, kaynak…" : "Ad, e-posta, unvan, firma…"}
                 className="field-input sm:w-64"
               />
               <Button type="submit" variant="outline" size="sm">

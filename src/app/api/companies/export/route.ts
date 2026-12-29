@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const q = searchParams.get("q")?.trim() ?? "";
 
   const companies = await prisma.company.findMany({
-    where: await buildCompanyWhere(q),
+    where: await buildCompanyWhere(q, searchParams.get("tag") ?? ""),
     include: {
       owner: { select: { name: true } },
       _count: { select: { contacts: true, deals: true } },
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     Firma: company.name,
     Website: company.website ?? "",
     Telefon: company.phone ?? "",
-    ...(sources ? { Kaynak: sources.get(company.id) ?? "" } : { Şehir: company.city ?? "" }),
+    ...(sources ? { Kaynak: sources.get(company.id)?.join(", ") ?? "" } : { Şehir: company.city ?? "" }),
     Sektör: company.sector ?? "",
     "Kişi Sayısı": company._count.contacts,
     "Fırsat Sayısı": company._count.deals,

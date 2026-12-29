@@ -1,6 +1,8 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { features } from "@/lib/brand";
+import { companySources } from "@/lib/source";
 import { foldTitle } from "@/lib/title-groups";
 import { normalizeCompanyName } from "@/lib/company-name";
 import { loadTrainingRows, trainingByCrmCompany, type TrainingSummary } from "@/lib/training-history";
@@ -49,6 +51,8 @@ export type CompanyRow = {
   dupKey: string;
   dupCount: number;
   raiseTarget: boolean;
+  // Tags of the company's people, filled only where tags stand for the source.
+  sources: string[];
   // Training history from the Data Analiz sheet, null when the company has none (or it could not be read).
   training: TrainingSummary | null;
 };
@@ -57,6 +61,7 @@ export type CompanyFilters = {
   seg: SegmentKey;
   sector: string;
   city: string;
+  source: string;
   size: string;
   worked: string;
   q: string;
@@ -75,6 +80,7 @@ export function parseCompanyFilters(params: RawParams): CompanyFilters {
     seg: SEGMENTS.some((s) => s.key === seg) ? (seg as SegmentKey) : "all",
     sector: first(params.sector)?.trim() ?? "",
     city: first(params.city)?.trim() ?? "",
+    source: first(params.source)?.trim() ?? "",
     size: SIZES.some((s) => s.key === size) ? size : "",
     worked: first(params.worked)?.trim() ?? "",
     q: first(params.q)?.trim() ?? "",
@@ -132,6 +138,8 @@ export async function loadCompanyRows(): Promise<CompanyRow[]> {
     ) dd ON dd."companyId" = co.id
   `;
 
+  const sources = features.tagsAsSource() ? await companySources() : new Map<string, string[]>();
+
   const groups = new Map<string, number>();
   const keyed = rows.map((r) => {
     const dupKey = normalizeCompanyName(r.name);
@@ -156,6 +164,7 @@ export async function loadCompanyRows(): Promise<CompanyRow[]> {
     dupKey,
     dupCount: groups.get(dupKey) ?? 1,
     raiseTarget: r.raise_target,
+    sources: sources.get(r.id) ?? [],
     training: null,
   }));
 }
@@ -218,16 +227,17 @@ function segmentPasses(row: CompanyRow, seg: SegmentKey) {
   }
 }
 
-type Skip = "sector" | "city" | "size" | "worked";
+type Skip = "sector" | "city" | "source" | "size" | "worked";
 
 function matches(row: CompanyRow, f: CompanyFilters, tokens: string[], skip?: Skip) {
   if (!segmentPasses(row, f.seg)) return false;
   if (tokens.length > 0) {
-    const name = foldTitle(row.name);
+    const name = foldTitle([row.name, ...row.sources].join(" "));
     if (!tokens.every((token) => name.includes(token))) return false;
   }
   if (skip !== "sector" && f.sector && (row.sector ?? NO_VALUE) !== f.sector) return false;
   if (skip !== "city" && f.city && (row.city ?? NO_VALUE) !== f.city) return false;
+  if (skip !== "source" && f.source && !(f.source === NO_VALUE ? row.sources.length === 0 : row.sources.includes(f.source))) return false;
   if (skip !== "size" && f.size && sizeOf(row.contacts) !== f.size) return false;
   if (skip !== "worked" && f.worked && workedKey(row) !== f.worked) return false;
   return true;
@@ -278,6 +288,7 @@ export function computeFacets(rows: CompanyRow[], f: CompanyFilters) {
   const tokens = queryTokens(f.q);
   const sectors = new Map<string, number>();
   const cities = new Map<string, number>();
+  const sources = new Map<string, number>();
   const sizes = new Map<string, number>();
   const worked = new Map<string, number>();
 
@@ -293,6 +304,9 @@ export function computeFacets(rows: CompanyRow[], f: CompanyFilters) {
     if (matches(row, f, tokens, "city")) {
       const key = row.city ?? NO_VALUE;
       cities.set(key, (cities.get(key) ?? 0) + 1);
+    }
+    if (matches(row, f, tokens, "source")) {
+      for (const key of row.sources.length > 0 ? row.sources : [NO_VALUE]) sources.set(key, (sources.get(key) ?? 0) + 1);
     }
     if (matches(row, f, tokens, "size")) {
       const key = sizeOf(row.contacts);
@@ -317,6 +331,7 @@ export function computeFacets(rows: CompanyRow[], f: CompanyFilters) {
   return {
     sectors: build(sectors, "#0f766e", "Sektör girilmemiş", f.sector),
     cities: build(cities, "#2563eb", "Şehir girilmemiş", f.city),
+    sources: build(sources, "#d97706", "Kaynağı belirsiz", f.source),
     sizes: SIZES.map((s) => ({ key: s.key, label: s.label, color: s.color, count: sizes.get(s.key) ?? 0 })).filter(
       (i) => i.count > 0 || i.key === f.size,
     ),
@@ -342,6 +357,7 @@ export function computeStats(rows: CompanyRow[]) {
   let customers = 0;
   let withSector = 0;
   let withCity = 0;
+  let withSource = 0;
   let withWebsite = 0;
   let withPhone = 0;
   let trained = 0;
@@ -352,6 +368,7 @@ export function computeStats(rows: CompanyRow[]) {
     if (row.wonDeals > 0) customers += 1;
     if (row.sector) withSector += 1;
     if (row.city) withCity += 1;
+    if (row.sources.length > 0) withSource += 1;
     if (row.hasWebsite) withWebsite += 1;
     if (row.hasPhone) withPhone += 1;
     if (row.dupCount > 1) dupGroups.add(row.dupKey);
@@ -375,6 +392,7 @@ export function computeStats(rows: CompanyRow[]) {
       customers,
       withSector,
       withCity,
+      withSource,
       withWebsite,
       withPhone,
       dupGroups: dupGroups.size,

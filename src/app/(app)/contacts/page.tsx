@@ -74,7 +74,7 @@ export default async function ContactsPage({
         <input
           name="q"
           defaultValue={q}
-          placeholder="Ad, e-posta, unvan, firma…"
+          placeholder={features.tagsAsSource() ? "Ad, e-posta, unvan, firma, kaynak…" : "Ad, e-posta, unvan, firma…"}
           className="field-input sm:col-span-2"
         />
         <select name="tag" defaultValue={tag} className="field-select">

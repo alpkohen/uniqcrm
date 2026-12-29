@@ -40,6 +40,7 @@ function queryString(f: CompanyFilters, overrides: Overrides = {}) {
     seg: f.seg === "all" ? "" : f.seg,
     sector: f.sector,
     city: f.city,
+    source: f.source,
     size: f.size,
     worked: f.worked,
     q: f.q,
@@ -84,6 +85,7 @@ export default async function CompanyAnalysisPage({
   // UNIQ-only parts: training history (Data Analiz sheet) and RAISE target picking.
   const showTraining = features.trainingHistory();
   const showRaise = features.raiseTargets();
+  const asSource = features.tagsAsSource();
   const trainingError = showTraining ? await attachTraining(all) : null;
   const trainingOk = showTraining && !trainingError;
   const segments = SEGMENTS.filter((s) => (s.key !== "trained" || trainingOk) && (s.key !== "raise" || showRaise));
@@ -95,7 +97,7 @@ export default async function CompanyAnalysisPage({
   const current = Math.min(page, pageCount);
   const rows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
-  const toEntries = (items: { key: string; label: string; color: string; count: number }[], param: "sector" | "city" | "size" | "worked"): FacetEntry[] =>
+  const toEntries = (items: { key: string; label: string; color: string; count: number }[], param: "sector" | "city" | "source" | "size" | "worked"): FacetEntry[] =>
     items.map((item) => {
       const active = f[param] === item.key;
       return { ...item, active, href: hrefFor({ [param]: active ? "" : item.key }) };
@@ -103,12 +105,14 @@ export default async function CompanyAnalysisPage({
   const sectorEntries = toEntries(facets.sectors, "sector");
   const cityEntries = toEntries(facets.cities, "city");
   const sizeEntries = toEntries(facets.sizes, "size");
+  const sourceEntries = toEntries(facets.sources, "source");
   const workedEntries = toEntries(facets.worked, "worked");
   const sum = (entries: FacetEntry[]) => entries.reduce((n, e) => n + e.count, 0);
 
   const chips: { label: string; href: string }[] = [];
   if (f.sector) chips.push({ label: `Sektör: ${f.sector === NO_VALUE ? "girilmemiş" : f.sector}`, href: hrefFor({ sector: "" }) });
   if (f.city) chips.push({ label: `Şehir: ${f.city === NO_VALUE ? "girilmemiş" : f.city}`, href: hrefFor({ city: "" }) });
+  if (f.source) chips.push({ label: `Kaynak: ${f.source === NO_VALUE ? "belirsiz" : f.source}`, href: hrefFor({ source: "" }) });
   if (f.size) chips.push({ label: `Büyüklük: ${SIZES.find((s) => s.key === f.size)?.label ?? f.size}`, href: hrefFor({ size: "" }) });
   if (f.worked) chips.push({ label: `Eğitim: ${workedLabel(f.worked)}`, href: hrefFor({ worked: "" }) });
   if (f.q) chips.push({ label: `Arama: “${f.q}”`, href: hrefFor({ q: "" }) });
@@ -121,7 +125,7 @@ export default async function CompanyAnalysisPage({
 
   const quality = [
     { label: "Sektör girilmiş", value: stats.withSector },
-    { label: "Şehir girilmiş", value: stats.withCity },
+    asSource ? { label: "Kaynağı belli", value: stats.withSource } : { label: "Şehir girilmiş", value: stats.withCity },
     { label: "Web sitesi var", value: stats.withWebsite },
     { label: "Telefon var", value: stats.withPhone },
     { label: "Kişisi var", value: stats.withContacts },
@@ -150,7 +154,7 @@ export default async function CompanyAnalysisPage({
     <div>
       <PageHeader
         title="Firma Analizi"
-        description="Sektör, şehir ve büyüklük kırılımında firmalarınız. Her firma listede bir kez yer alır; bir gruba tıklayın, liste o gruba göre süzülsün."
+        description={`Sektör, ${asSource ? "kaynak" : "şehir"} ve büyüklük kırılımında firmalarınız. Her firma listede bir kez yer alır; bir gruba tıklayın, liste o gruba göre süzülsün.`}
         actions={
           <>
             <Button
@@ -189,7 +193,7 @@ export default async function CompanyAnalysisPage({
         {segments.map((seg) => {
           const active =
             seg.key === "all"
-              ? f.seg === "all" && !f.sector && !f.city && !f.size && !f.worked && !f.q
+              ? f.seg === "all" && !f.sector && !f.city && !f.source && !f.size && !f.worked && !f.q
               : f.seg === seg.key;
           return (
             <Link
@@ -197,7 +201,7 @@ export default async function CompanyAnalysisPage({
               // "Tümü" resets every filter (side groups and search too), not only the segment.
               href={
                 seg.key === "all"
-                  ? hrefFor({ seg: "", sector: "", city: "", size: "", worked: "", q: "" })
+                  ? hrefFor({ seg: "", sector: "", city: "", source: "", size: "", worked: "", q: "" })
                   : hrefFor({ seg: seg.key })
               }
               prefetch={false}
@@ -228,7 +232,11 @@ export default async function CompanyAnalysisPage({
             <PeopleFacetCard title="Eğitim geçmişi" hint="Firmayla en son çalışılan yıl" items={workedEntries} total={sum(workedEntries)} />
           )}
           <PeopleFacetCard title="Sektörler" hint="Firmanın sektörü" items={sectorEntries} total={sum(sectorEntries)} visible={10} />
-          <PeopleFacetCard title="Şehirler" hint="Firmanın şehri" items={cityEntries} total={sum(cityEntries)} visible={8} />
+          {asSource ? (
+            <PeopleFacetCard title="Kaynak" hint="Firmadaki kişilerin kaynağı" items={sourceEntries} total={sum(sourceEntries)} visible={8} />
+          ) : (
+            <PeopleFacetCard title="Şehirler" hint="Firmanın şehri" items={cityEntries} total={sum(cityEntries)} visible={8} />
+          )}
           <PeopleFacetCard title="Büyüklük" hint="Firmadaki kişi sayısına göre" items={sizeEntries} total={sum(sizeEntries)} />
         </div>
 
@@ -244,9 +252,10 @@ export default async function CompanyAnalysisPage({
               {f.seg !== "all" ? <input type="hidden" name="seg" value={f.seg} /> : null}
               {f.sector ? <input type="hidden" name="sector" value={f.sector} /> : null}
               {f.city ? <input type="hidden" name="city" value={f.city} /> : null}
+              {f.source ? <input type="hidden" name="source" value={f.source} /> : null}
               {f.size ? <input type="hidden" name="size" value={f.size} /> : null}
               {f.worked ? <input type="hidden" name="worked" value={f.worked} /> : null}
-              <input name="q" defaultValue={f.q} placeholder="Firma adı…" className="field-input sm:w-64" />
+              <input name="q" defaultValue={f.q} placeholder={asSource ? "Firma veya kaynak…" : "Firma adı…"} className="field-input sm:w-64" />
               <Button type="submit" variant="outline" size="sm">
                 Ara
               </Button>
@@ -294,6 +303,7 @@ export default async function CompanyAnalysisPage({
                     ) : null}
                     {sortHeader("name", "Firma")}
                     {sortHeader("sector", "Sektör")}
+                    {asSource ? <th className="px-4 py-2.5 text-left font-medium">Kaynak</th> : null}
                     {sortHeader("contacts", "Kişi", "text-right")}
                     {sortHeader("open", "Açık fırsat", "text-right")}
                     {sortHeader("won", "Kazanılan", "text-right")}
@@ -332,6 +342,9 @@ export default async function CompanyAnalysisPage({
                         ) : null}
                       </td>
                       <td className="px-4 py-2.5">{row.sector ?? <span className="text-muted-foreground">—</span>}</td>
+                      {asSource ? (
+                        <td className="px-4 py-2.5">{row.sources.length > 0 ? row.sources.join(", ") : <span className="text-muted-foreground">—</span>}</td>
+                      ) : null}
                       <td className="px-4 py-2.5 text-right tabular-nums">{row.contacts > 0 ? num(row.contacts) : <span className="text-muted-foreground">—</span>}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums">{row.openDeals > 0 ? num(row.openDeals) : <span className="text-muted-foreground">—</span>}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums">
